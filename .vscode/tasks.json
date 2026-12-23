@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "just: check", "type": "shell", "command": "just check", "group": { "kind": "build", "isDefault": true }, "problemMatcher": [] },
+    { "label": "just: test", "type": "shell", "command": "just test", "group": { "kind": "test", "isDefault": true }, "problemMatcher": [] },
+    { "label": "just: lint", "type": "shell", "command": "just lint", "problemMatcher": [] },
+    { "label": "just: fmt", "type": "shell", "command": "just fmt", "problemMatcher": [] },
+    { "label": "just: typecheck", "type": "shell", "command": "just typecheck", "problemMatcher": [] },
+    { "label": "just: hooks (all files)", "type": "shell", "command": "just hooks", "problemMatcher": [] },
+    { "label": "just: dbt-parse", "type": "shell", "command": "just dbt-parse", "problemMatcher": [] }
+  ]
+}

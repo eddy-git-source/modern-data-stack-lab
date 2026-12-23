@@ -1,0 +1,16 @@
+{
+  "recommendations": [
+    "ms-python.python",
+    "charliermarsh.ruff",
+    "ms-python.mypy-type-checker",
+    "dbtLabsInc.dbt",
+    "snowflake.snowflake-vsc",
+    "redhat.vscode-yaml",
+    "tamasfe.even-better-toml",
+    "EditorConfig.EditorConfig",
+    "github.vscode-github-actions",
+    "ms-azuretools.vscode-containers",
+    "nefrob.vscode-just-syntax",
+    "bierner.markdown-mermaid"
+  ]
+}
