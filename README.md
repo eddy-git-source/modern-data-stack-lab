@@ -1,0 +1,65 @@
+# datalab — modern data stack bancaire
+
+Banc de test versionné et reproductible pour simuler une chaîne de données bancaire
+(données 100 % synthétiques) et mesurer méthodiquement les fonctionnalités de Snowflake et dbt.
+
+```mermaid
+flowchart LR
+    PG[(PostgreSQL<br/>Docker)] -->|datagen<br/>graine fixe| PG
+    PG -->|loader Python<br/>YAML, batches| PQ[Parquet]
+    PQ -->|PUT| ST[Stage interne<br/>Snowflake]
+    ST -->|COPY INTO| RAW[(RAW)]
+    RAW --> STG[staging] --> INT[intermediate] --> MART[marts]
+    MART --> B[Bilans<br/>BENCHMARK_RESULTS]
+```
+
+## Démarrage rapide (Windows ou Linux)
+
+Prérequis : Git, [uv](https://docs.astral.sh/uv/), [just](https://just.systems/),
+Docker Desktop (à partir de la phase 2).
+
+```powershell
+winget install --id astral-sh.uv --exact
+winget install --id Casey.Just --exact
+git clone https://github.com/eddy-git-source/modern-data-stack-lab.git
+cd modern-data-stack-lab
+just setup     # installe Python 3.13, les dépendances verrouillées et les hooks git
+just check     # lint + typecheck + tests + dbt parse
+```
+
+`just` seul liste toutes les commandes. Dans VS Code : installer les extensions recommandées,
+puis `Ctrl+Shift+B` lance `just check`.
+
+## Arborescence
+
+| Dossier | Contenu |
+|---|---|
+| `source_db/` | PostgreSQL (docker compose) et générateur `datagen` |
+| `loader/` | Loader générique piloté par YAML |
+| `snowflake/` | Infrastructure Snowflake en code (bases, rôles, warehouses, garde-fous) |
+| `dbt/` | Projet dbt (staging / intermediate / marts) |
+| `experiments/` | Une expérience = `NNN-nom/` avec code et README |
+| `docs/adr/` | Décisions d'architecture |
+| `docs/bilans/` | Bilans de phase et bilan final |
+
+## État d'avancement
+
+| Phase | Contenu | État |
+|---|---|---|
+| 0 | Cadrage | ✅ validé |
+| 1 | Socle : dépôt, outillage, VS Code, hooks, CI minimale | 🟡 en cours |
+| 2 | PostgreSQL Docker et générateur de données | ⏳ |
+| 3 | Snowflake as code, RBAC, garde-fous de coût | ⏳ |
+| 4 | Loader générique, chargement S puis M | ⏳ |
+| 5 | Projet dbt : modèles, tests, documentation | ⏳ |
+| 6 | CI/CD complète et dbt platform | ⏳ |
+| 7 | Expériences Snowflake | ⏳ |
+| 8 | Expériences dbt | ⏳ |
+| 9 | Bilan final | ⏳ |
+
+## Expériences — protocole de mesure
+
+Une seule variable modifiée à la fois, baseline explicite ; `USE_CACHED_RESULT = FALSE` et cache
+warehouse contrôlé (froid / chaud) ; au moins 3 exécutions (médiane, dispersion) ; durée, octets
+et partitions scannés, spilling, crédits estimés, collectés par `QUERY_TAG` dans
+`BENCHMARK_RESULTS`. Un résultat neutre ou négatif est un résultat valable.

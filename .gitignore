@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Secrets — never commit (see .env.example)
+.env
+.env.*
+!.env.example
+*.p8
+*.pem
+*.key
+rsa_key*
+profiles.yml
+!dbt/profiles.yml
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+logs/
+
+# Data produced locally (Parquet extracts, dumps, benchmark raw outputs)
+data/
+*.parquet
+*.csv.gz
+experiments/**/output/
+
+# Editors / OS
+.idea/
+.DS_Store
+Thumbs.db
