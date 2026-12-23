@@ -4,7 +4,9 @@ Banc de test bancaire : PostgreSQL (Docker) → loader Python → stage Snowflak
 Données 100 % synthétiques. Contexte complet : [README.md](README.md), décisions : [docs/adr/](docs/adr/).
 
 ## Phase en cours
-**Phase 2 — PostgreSQL Docker et générateur** (terminée, en revue). Suivante : phase 3 (Snowflake).
+Phases 1 et 2 terminées. **Phase 5a — squelette dbt hors connexion** (en revue) : pas encore
+de compte Snowflake, donc phases 3 (Snowflake) et 4 (loader) en attente ; la phase 5 ne sera
+close qu'après exécution réelle sur Snowflake.
 S'arrêter à la fin de chaque phase : ce qui marche, comment vérifier, ce qui reste, coût consommé.
 
 ## Commandes (toujours via just, identiques Windows / CI ; just charge .env)
@@ -12,6 +14,7 @@ S'arrêter à la fin de chaque phase : ce qui marche, comment vérifier, ce qui 
 - `just fmt` · `just lint` · `just typecheck` · `just test` · `just test-integration` · `just hooks`
 - Source : `just env-init` · `just db-up` · `just seed S|M` (`--force`) · `just mutate N` ·
   `just evolve` · `just db-stats` · `just db-psql` · `just db-destroy` (destructif)
+- dbt : `just dbt-parse` · `just dbt-compile` (hors connexion) · `just dbt <args>` (Snowflake)
 - Python : toujours `uv run …`, jamais pip. Ajouter une dépendance : `uv add` (ou `uv add --dev`).
 - Appeler `datagen` hors de just : le `.env` n'est pas chargé (erreur POSTGRES_PASSWORD).
 
@@ -24,6 +27,9 @@ S'arrêter à la fin de chaque phase : ce qui marche, comment vérifier, ce qui 
 - dbt v2 (`dbt==2.0.20`, binaire Rust installé par uv) — voir ADR 0002.
 - Source : schéma et migrations dans `source_db/datagen/.../sql/` (ADR 0005) ; SQL source lint
   en dialecte postgres (`source_db/.sqlfluff`), le reste en snowflake.
+- dbt : contrat RAW = ADR 0006 ; staging `stg_bank__*` en vues ; tests `warn` pour les défauts
+  injectés, `error` pour les invariants ; YAML v2 (`data_tests`, `arguments:`, `config:`) ;
+  dbt v2 rejette toute clé inconnue au parse (sauf dans profiles.yml, non validé hors connexion).
 - Générateur déterministe : tout aléa via `rng_for(seed, *keys)`, jamais `random()` SQL ni `hash()`.
 - Actions GitHub épinglées par SHA.
 
