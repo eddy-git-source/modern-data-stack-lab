@@ -1,0 +1,19 @@
+[sqlfluff]
+dialect = snowflake
+# dbt v2 is a Rust binary: the Python dbt templater cannot be used, so Jinja is
+# rendered with sqlfluff's built-in dbt shims (ref, source, config, var, is_incremental).
+templater = jinja
+max_line_length = 100
+exclude_rules = LT05
+
+[sqlfluff:templater:jinja]
+apply_dbt_builtins = True
+
+[sqlfluff:indentation]
+tab_space_size = 4
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
