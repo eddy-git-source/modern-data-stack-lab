@@ -1,0 +1,200 @@
+# Staging: one row per source key (latest RAW version), light lossless normalisation,
+# hard deletes flagged (is_deleted). Tests at `warn` target defects injected on purpose
+# by the generator (source_db/README.md); `error` tests guard structural invariants.
+
+models:
+  - name: stg_bank__deleted_records
+    description: Hard deletes captured in the source, one row per deletion event.
+    columns:
+      - name: deletion_id
+        data_tests: [unique, not_null]
+      - name: source_table
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [customers, accounts, cards, transactions, loans]
+      - name: record_id
+        description: Primary key value of the deleted row in `source_table`.
+        data_tests: [not_null]
+
+  - name: stg_bank__branches
+    description: Bank branches.
+    columns:
+      - name: branch_id
+        data_tests: [unique, not_null]
+
+  - name: stg_bank__customers
+    description: Customers with their current address (history comes from a snapshot later).
+    data_tests:
+      # Model-level: at column level dbt_utils prefixes the expression with the column name.
+      - dbt_utils.expression_is_true:
+          name: stg_bank__customers_email_is_well_formed
+          arguments:
+            expression: "regexp_like(email, '^[^@]+@[^@]+\\.[a-z]+$')"
+          config:
+            severity: warn
+            where: "email is not null"
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: email
+        description: Lower-cased, trimmed. Invalid or missing values are kept (and tested).
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: country_code
+        description: Upper-cased ISO 3166-1 alpha-2 expected; non-ISO values are kept.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [FR, BE, CH, LU, ES, IT, DE]
+              config:
+                severity: warn
+      - name: birth_date
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: "'1910-01-01'"
+                max_value: "current_date"
+              config:
+                severity: warn
+      - name: segment
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [retail, premium, private, small_business]
+      - name: home_branch_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_bank__branches')
+                field: branch_id
+
+  - name: stg_bank__accounts
+    description: Customer accounts.
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_bank__customers')
+                field: customer_id
+      - name: currency_code
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [EUR, USD, GBP, CHF, JPY]
+      - name: account_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [current, savings, business]
+      - name: account_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [open, frozen, closed]
+
+  - name: stg_bank__cards
+    description: Payment cards.
+    columns:
+      - name: card_id
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_bank__accounts')
+                field: account_id
+      - name: card_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [active, blocked, expired]
+
+  - name: stg_bank__transactions
+    description: >
+      Transactions, latest version per transaction_id. Double postings (same
+      transaction_reference, different ids) are NOT removed here: see intermediate layer.
+    columns:
+      - name: transaction_id
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_bank__accounts')
+                field: account_id
+      - name: card_id
+        description: No foreign key in the source; purged cards keep their transactions.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_bank__cards')
+                field: card_id
+              config:
+                severity: warn
+      - name: amount
+        description: Signed amount in the transaction currency (debit < 0).
+        data_tests: [not_null]
+      - name: currency_code
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [EUR, USD, GBP, CHF, JPY]
+              config:
+                severity: warn
+      - name: transaction_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  [card_payment, atm_withdrawal, transfer_out, transfer_in, direct_debit,
+                   salary, fee, interest]
+      - name: transaction_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [booked, reversed]
+
+  - name: stg_bank__loans
+    description: Loans.
+    columns:
+      - name: loan_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_bank__customers')
+                field: customer_id
+      - name: loan_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [active, repaid, default]
+      - name: days_past_due
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+  - name: stg_bank__fx_rates
+    description: Daily EUR-based rates (business days only).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [rate_date, base_currency_code, quote_currency_code]
+    columns:
+      - name: rate
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                inclusive: false
