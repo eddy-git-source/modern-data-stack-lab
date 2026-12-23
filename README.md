@@ -47,7 +47,7 @@ puis `Ctrl+Shift+B` lance `just check`.
 | Phase | Contenu | État |
 |---|---|---|
 | 0 | Cadrage | ✅ validé |
-| 1 | Socle : dépôt, outillage, VS Code, hooks, CI minimale | 🟡 en cours |
+| 1 | Socle : dépôt, outillage, VS Code, hooks, CI minimale | ✅ [bilan](docs/bilans/phase-01-socle.md) |
 | 2 | PostgreSQL Docker et générateur de données | ⏳ |
 | 3 | Snowflake as code, RBAC, garde-fous de coût | ⏳ |
 | 4 | Loader générique, chargement S puis M | ⏳ |
