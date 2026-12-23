@@ -50,6 +50,9 @@ select = [
     "RUF",      # ruff-specific
 ]
 
+[tool.ruff.lint.isort]
+known-first-party = ["datalab_loader", "datalab_datagen"]
+
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101"]  # assert is the point of a test
 
@@ -57,7 +60,9 @@ select = [
 [tool.mypy]
 strict = true
 python_version = "3.13"
-files = ["loader/src", "loader/tests", "source_db/datagen/src", "source_db/datagen/tests"]
+files = [
+    "loader/src", "loader/tests", "source_db/datagen/src", "source_db/datagen/tests", "scripts",
+]
 
 # --- pytest -------------------------------------------------------------
 [tool.pytest.ini_options]

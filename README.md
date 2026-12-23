@@ -25,7 +25,16 @@ git clone https://github.com/eddy-git-source/modern-data-stack-lab.git
 cd modern-data-stack-lab
 just setup     # installe Python 3.13, les dépendances verrouillées et les hooks git
 just check     # lint + typecheck + tests + dbt parse
+
+# Source PostgreSQL (Docker Desktop démarré)
+just env-init  # crée .env (mot de passe local généré, jamais affiché)
+just db-up     # PostgreSQL 18.7 sur localhost
+just seed S    # 100 k transactions synthétiques (M : 5 M, environ 2 min 20)
+just mutate 3  # simule 3 jours : nouvelles transactions, retards, corrections, suppressions
+just test-integration
 ```
+
+Détails de la source et catalogue des anomalies injectées : [source_db/README.md](source_db/README.md).
 
 `just` seul liste toutes les commandes. Dans VS Code : installer les extensions recommandées,
 puis `Ctrl+Shift+B` lance `just check`.
@@ -48,7 +57,7 @@ puis `Ctrl+Shift+B` lance `just check`.
 |---|---|---|
 | 0 | Cadrage | ✅ validé |
 | 1 | Socle : dépôt, outillage, VS Code, hooks, CI minimale | ✅ [bilan](docs/bilans/phase-01-socle.md) |
-| 2 | PostgreSQL Docker et générateur de données | ⏳ |
+| 2 | PostgreSQL Docker et générateur de données | ✅ [bilan](docs/bilans/phase-02-source.md) |
 | 3 | Snowflake as code, RBAC, garde-fous de coût | ⏳ |
 | 4 | Loader générique, chargement S puis M | ⏳ |
 | 5 | Projet dbt : modèles, tests, documentation | ⏳ |

@@ -1,0 +1,39 @@
+# Local PostgreSQL source. Values come from the repository .env (loaded by just).
+# The password only applies when the volume is first initialised: after changing it,
+# recreate the volume with `just db-destroy` (destroys local synthetic data).
+name: datalab
+
+services:
+  postgres:
+    image: postgres:18.7
+    container_name: datalab-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-bank}
+      POSTGRES_USER: ${POSTGRES_USER:-bank}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing - run `just env-init`}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432" # localhost only
+    volumes:
+      # PostgreSQL 18+ images keep PGDATA under /var/lib/postgresql/18/docker:
+      # the volume is mounted on the parent directory (checked with docker image inspect).
+      - pgdata:/var/lib/postgresql
+    shm_size: 1g
+    # Lab tuning for bulk loads (not production settings).
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - maintenance_work_mem=512MB
+      - -c
+      - max_wal_size=4GB
+      - -c
+      - checkpoint_timeout=15min
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  pgdata:

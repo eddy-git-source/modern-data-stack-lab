@@ -4,13 +4,16 @@ Banc de test bancaire : PostgreSQL (Docker) → loader Python → stage Snowflak
 Données 100 % synthétiques. Contexte complet : [README.md](README.md), décisions : [docs/adr/](docs/adr/).
 
 ## Phase en cours
-**Phase 1 — Socle** (dépôt, outillage, VS Code, hooks, CI minimale). Phases : voir README.
+**Phase 2 — PostgreSQL Docker et générateur** (terminée, en revue). Suivante : phase 3 (Snowflake).
 S'arrêter à la fin de chaque phase : ce qui marche, comment vérifier, ce qui reste, coût consommé.
 
-## Commandes (toujours via just, identiques Windows / CI)
+## Commandes (toujours via just, identiques Windows / CI ; just charge .env)
 - `just setup` : uv sync + hooks · `just check` : lint + typecheck + test + dbt-parse
-- `just fmt` · `just lint` · `just typecheck` · `just test` · `just hooks` · `just dbt-parse`
+- `just fmt` · `just lint` · `just typecheck` · `just test` · `just test-integration` · `just hooks`
+- Source : `just env-init` · `just db-up` · `just seed S|M` (`--force`) · `just mutate N` ·
+  `just evolve` · `just db-stats` · `just db-psql` · `just db-destroy` (destructif)
 - Python : toujours `uv run …`, jamais pip. Ajouter une dépendance : `uv add` (ou `uv add --dev`).
+- Appeler `datagen` hors de just : le `.env` n'est pas chargé (erreur POSTGRES_PASSWORD).
 
 ## Conventions
 - Langue : échanges et docs en français ; code, commits, noms d'objets en anglais.
@@ -19,6 +22,9 @@ S'arrêter à la fin de chaque phase : ce qui marche, comment vérifier, ce qui 
 - Python 3.13, uv workspace (`loader`, `source_db/datagen`), ruff, mypy strict, pytest.
   Tests nécessitant un service externe : marqueur `@pytest.mark.integration`.
 - dbt v2 (`dbt==2.0.20`, binaire Rust installé par uv) — voir ADR 0002.
+- Source : schéma et migrations dans `source_db/datagen/.../sql/` (ADR 0005) ; SQL source lint
+  en dialecte postgres (`source_db/.sqlfluff`), le reste en snowflake.
+- Générateur déterministe : tout aléa via `rng_for(seed, *keys)`, jamais `random()` SQL ni `hash()`.
 - Actions GitHub épinglées par SHA.
 
 ## Règles
