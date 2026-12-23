@@ -1,0 +1,21 @@
+# No secret here: every credential comes from environment variables (.env locally, GitHub
+# Secrets / OIDC in CI). Placeholders let `dbt parse` and `dbt compile` work offline; any
+# command that connects needs the real values. `or` also covers variables defined but empty
+# (env_var only falls back to its default when the variable is absent).
+datalab:
+  target: "{{ env_var('DBT_TARGET', '') or 'dev' }}"
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', '') or 'not-configured' }}"
+      user: "{{ env_var('SNOWFLAKE_USER', '') or 'not-configured' }}"
+      # UNVERIFIED for dbt v2: the v2 docs show `private_key` (inline PEM) and mention a path
+      # option without naming its field; dbt v2 does not validate profile keys offline.
+      # To confirm at the first connection (phase 3).
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH', '') or 'not-configured' }}"
+      private_key_passphrase: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PASSPHRASE', '') }}"
+      role: TRANSFORMER
+      database: DATALAB_DEV
+      warehouse: WH_TRANSFORM
+      schema: "{{ env_var('DBT_SCHEMA', '') or 'DBT_DEV' }}"
+      threads: 8
