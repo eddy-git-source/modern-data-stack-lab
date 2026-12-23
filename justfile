@@ -1,9 +1,11 @@
 # Unified commands — identical on Windows (PowerShell) and Linux/CI (sh).
-# `just` alone lists the recipes.
+# `just` alone lists the recipes. Variables from .env are loaded automatically.
 
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+set dotenv-load := true
 
 dbt_dir := "dbt"
+compose := "docker compose -f source_db/compose.yaml"
 
 # List recipes
 default:
@@ -21,6 +23,50 @@ sync:
 # Install pre-commit and pre-push hooks
 hooks-install:
     uv run --frozen pre-commit install
+
+# Create .env from .env.example (generates the local PostgreSQL password)
+env-init:
+    uv run --frozen python scripts/init_env.py
+
+# --- source database (PostgreSQL in Docker) --------------------------------
+
+# Start PostgreSQL and wait until it is healthy
+db-up:
+    {{ compose }} up -d --wait
+
+# Stop PostgreSQL (data is kept in the volume)
+db-down:
+    {{ compose }} down
+
+# DESTRUCTIVE: stop PostgreSQL and delete its volume (all local source data)
+db-destroy:
+    {{ compose }} down -v
+
+# Open psql in the container
+db-psql:
+    {{ compose }} exec postgres psql -U {{ env("POSTGRES_USER", "bank") }} -d {{ env("POSTGRES_DB", "bank") }}
+
+# Disk usage of the source database
+db-size:
+    {{ compose }} exec postgres psql -U {{ env("POSTGRES_USER", "bank") }} -d {{ env("POSTGRES_DB", "bank") }} -c "select pg_size_pretty(pg_database_size(current_database())) as db_size"
+
+# --- data generator ----------------------------------------------------------
+
+# Rebuild the source with a volume profile (S, M, L); add --force to replace existing data
+seed size="S" *args="":
+    uv run --frozen datagen seed --size {{ size }} {{ args }}
+
+# Simulate the next business day(s): new/late transactions, corrections, deletions, moves
+mutate days="1":
+    uv run --frozen datagen mutate --days {{ days }}
+
+# Apply pending source schema migrations (new columns)
+evolve:
+    uv run --frozen datagen evolve
+
+# Row counts and generator state
+db-stats:
+    uv run --frozen datagen stats
 
 # --- quality --------------------------------------------------------------
 
@@ -43,6 +89,10 @@ typecheck:
 test:
     uv run --frozen pytest -m "not integration"
 
+# Integration tests (needs PostgreSQL: `just db-up`); uses a separate datagen_test database
+test-integration:
+    uv run --frozen pytest -m integration
+
 # Parse the dbt project (offline, no warehouse connection); skipped until phase 5
 dbt-parse:
     {{ if path_exists(dbt_dir / "dbt_project.yml") == "true" { "uv run --frozen dbt parse --project-dir " + dbt_dir + " --profiles-dir " + dbt_dir } else { "echo 'dbt-parse: no dbt project yet, skipped'" } }}
@@ -51,5 +101,5 @@ dbt-parse:
 hooks:
     uv run --frozen pre-commit run --all-files
 
-# Everything CI checks, locally
+# Everything CI checks, locally (without integration tests)
 check: lint typecheck test dbt-parse
