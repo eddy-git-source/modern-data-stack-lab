@@ -1,0 +1,68 @@
+[project]
+name = "datalab"
+version = "0.1.0"
+description = "Banking data lab: PostgreSQL -> Snowflake -> dbt, with measured experiments."
+requires-python = ">=3.13"
+dependencies = [
+    "datalab-datagen",
+    "datalab-loader",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = [
+    "loader",
+    "source_db/datagen",
+]
+
+[tool.uv.sources]
+datalab-loader = { workspace = true }
+datalab-datagen = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "dbt==2.0.20",
+    "mypy>=2.5.0",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "sqlfluff>=4.6.1",
+]
+
+# --- ruff ---------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["dbt/target", "dbt/dbt_packages"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "B",        # bugbear
+    "UP",       # pyupgrade
+    "SIM",      # simplify
+    "N",        # naming
+    "S",        # bandit (security)
+    "RUF",      # ruff-specific
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101"]  # assert is the point of a test
+
+# --- mypy ---------------------------------------------------------------
+[tool.mypy]
+strict = true
+python_version = "3.13"
+files = ["loader/src", "loader/tests", "source_db/datagen/src", "source_db/datagen/tests"]
+
+# --- pytest -------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["loader/tests", "source_db/datagen/tests"]
+addopts = ["-ra", "--strict-markers", "--import-mode=importlib"]
+markers = [
+    "integration: needs external services (PostgreSQL, Snowflake); excluded from pre-push",
+]
