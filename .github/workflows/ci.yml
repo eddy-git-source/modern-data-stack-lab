@@ -49,6 +49,7 @@ jobs:
       - run: just typecheck
       - run: just test
       - run: just dbt-parse
+      - run: just dbt-compile
 
   integration:
     name: integration

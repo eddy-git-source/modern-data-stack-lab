@@ -1,0 +1,27 @@
+name: datalab
+version: "1.0.0"
+require-dbt-version: [">=2.0.0", "<3.0.0"]
+profile: datalab
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+snapshot-paths: ["snapshots"]
+seed-paths: ["seeds"]
+analysis-paths: ["analyses"]
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # RAW layer contract: docs/adr/0006-raw-layer-contract.md
+  raw_schema: RAW
+
+# Layers: staging (views) now; intermediate (views) and marts (tables) are configured
+# here when their first models are added (an unused path is a dbt v2 warning).
+models:
+  datalab:
+    # Every query is tagged (cost attribution, benchmark collection from query history).
+    # `+query_tag` is validated by dbt v2 parse (an unknown key is rejected).
+    +query_tag: datalab_dbt
+    staging:
+      +schema: staging
+      +materialized: view
