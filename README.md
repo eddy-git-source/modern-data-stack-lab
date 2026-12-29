@@ -60,7 +60,7 @@ puis `Ctrl+Shift+B` lance `just check`.
 | 2 | PostgreSQL Docker et générateur de données | ✅ [bilan](docs/bilans/phase-02-source.md) |
 | 3 | Snowflake as code, RBAC, garde-fous de coût | ⏳ |
 | 4 | Loader générique, chargement S puis M | ⏳ |
-| 5 | Projet dbt : modèles, tests, documentation | ⏳ |
+| 5 | Projet dbt : modèles, tests, documentation | 🟡 5a hors connexion : [bilan](docs/bilans/phase-05a-dbt-offline.md) |
 | 6 | CI/CD complète et dbt platform | ⏳ |
 | 7 | Expériences Snowflake | ⏳ |
 | 8 | Expériences dbt | ⏳ |

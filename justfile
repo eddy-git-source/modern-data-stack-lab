@@ -93,13 +93,27 @@ test:
 test-integration:
     uv run --frozen pytest -m integration
 
-# Parse the dbt project (offline, no warehouse connection); skipped until phase 5
-dbt-parse:
-    {{ if path_exists(dbt_dir / "dbt_project.yml") == "true" { "uv run --frozen dbt parse --project-dir " + dbt_dir + " --profiles-dir " + dbt_dir } else { "echo 'dbt-parse: no dbt project yet, skipped'" } }}
+# --- dbt (offline commands need no Snowflake connection) --------------------
+
+# Install dbt packages from packages.yml / package-lock.yml
+dbt-deps:
+    uv run --frozen dbt deps --project-dir {{ dbt_dir }} --profiles-dir {{ dbt_dir }}
+
+# Parse the dbt project (offline)
+dbt-parse: dbt-deps
+    uv run --frozen dbt parse --project-dir {{ dbt_dir }} --profiles-dir {{ dbt_dir }}
+
+# Compile models and tests to SQL with static analysis (offline)
+dbt-compile: dbt-deps
+    uv run --frozen dbt compile --project-dir {{ dbt_dir }} --profiles-dir {{ dbt_dir }}
+
+# Run any dbt command, e.g. `just dbt build --select staging` (needs Snowflake)
+dbt *args:
+    uv run --frozen dbt {{ args }} --project-dir {{ dbt_dir }} --profiles-dir {{ dbt_dir }}
 
 # Run every pre-commit hook on the whole repository
 hooks:
     uv run --frozen pre-commit run --all-files
 
 # Everything CI checks, locally (without integration tests)
-check: lint typecheck test dbt-parse
+check: lint typecheck test dbt-compile

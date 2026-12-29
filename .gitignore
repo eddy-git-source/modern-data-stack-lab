@@ -25,6 +25,7 @@ profiles.yml
 dbt/target/
 dbt/dbt_packages/
 dbt/logs/
+dbt/.user.yml
 logs/
 
 # Data produced locally (Parquet extracts, dumps, benchmark raw outputs)

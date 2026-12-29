@@ -1,0 +1,37 @@
+sources:
+  - name: bank
+    description: >
+      Core banking source (synthetic PostgreSQL, schema `bank` and `audit.deleted_records`),
+      landed in Snowflake RAW by the loader. Contract: docs/adr/0006-raw-layer-contract.md.
+      RAW may contain several versions of a row; staging keeps the latest.
+    schema: "{{ var('raw_schema') }}"
+    config:
+      loaded_at_field: _loaded_at
+      freshness:
+        warn_after: {count: 26, period: hour}
+        error_after: {count: 50, period: hour}
+    tables:
+      - name: branches
+        description: Bank branches.
+      - name: customers
+        description: Customers (identity and current address; addresses change over time).
+      - name: accounts
+        description: Customer accounts, one currency each.
+      - name: cards
+        description: Payment cards attached to current accounts; inactive cards may be purged.
+      - name: transactions
+        description: >
+          Account transactions, signed amounts (debit < 0), in the transaction currency.
+          Late arrivals, corrections, reversals, double postings and hard deletes occur.
+      - name: loans
+        description: Loans with daily updated outstanding balance and days past due.
+      - name: fx_rates
+        description: Daily EUR-based exchange rates, business days only.
+        config:
+          freshness:
+            warn_after: {count: 4, period: day}
+            error_after: {count: 7, period: day}
+      - name: deleted_records
+        description: >
+          Hard deletes captured by triggers in the source (`audit.deleted_records`):
+          source table name and primary key as JSON text.

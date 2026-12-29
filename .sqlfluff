@@ -4,10 +4,15 @@ dialect = snowflake
 # rendered with sqlfluff's built-in dbt shims (ref, source, config, var, is_incremental).
 templater = jinja
 max_line_length = 100
-exclude_rules = LT05
+# LT05: line length is checked by max_line_length on the rendered SQL anyway.
+# ST06: staging models keep a business column order (key, attributes, flags, technical
+#       columns) rather than "simple columns before expressions".
+exclude_rules = LT05, ST06
 
 [sqlfluff:templater:jinja]
 apply_dbt_builtins = True
+# Project macros (e.g. latest_raw_version) must be rendered to lint the models.
+load_macros_from_path = dbt/macros
 
 [sqlfluff:indentation]
 tab_space_size = 4
@@ -17,3 +22,7 @@ capitalisation_policy = lower
 
 [sqlfluff:rules:capitalisation.functions]
 extended_capitalisation_policy = lower
+
+[sqlfluff:rules:references.keywords]
+# Business column names that happen to be Snowflake keywords.
+ignore_words = email

@@ -1,0 +1,54 @@
+# Unit tests of the staging logic (written now, executed once Snowflake exists).
+
+unit_tests:
+  - name: stg_transactions_keeps_latest_raw_version
+    description: >
+      Two RAW versions of the same transaction (a correction loaded later): staging keeps
+      the one with the highest updated_at.
+    model: stg_bank__transactions
+    given:
+      - input: source('bank', 'transactions')
+        rows:
+          - {transaction_id: 1, amount: -10.00, currency: "eur",
+             updated_at: "2025-01-01 10:00:00", _loaded_at: "2025-01-01 11:00:00"}
+          - {transaction_id: 1, amount: -10.50, currency: "eur",
+             updated_at: "2025-01-02 09:00:00", _loaded_at: "2025-01-02 10:00:00"}
+          - {transaction_id: 2, amount: 25.00, currency: "USD",
+             updated_at: "2025-01-01 10:00:00", _loaded_at: "2025-01-01 11:00:00"}
+      - input: ref('stg_bank__deleted_records')
+        rows: []
+    expect:
+      rows:
+        - {transaction_id: 1, amount: -10.50, currency_code: "EUR", is_deleted: false}
+        - {transaction_id: 2, amount: 25.00, currency_code: "USD", is_deleted: false}
+
+  - name: stg_transactions_flags_hard_deletes
+    description: A transaction listed in deleted records is kept and flagged is_deleted.
+    model: stg_bank__transactions
+    given:
+      - input: source('bank', 'transactions')
+        rows:
+          - {transaction_id: 1, updated_at: "2025-01-01 10:00:00", _loaded_at: "2025-01-01 11:00:00"}
+          - {transaction_id: 2, updated_at: "2025-01-01 10:00:00", _loaded_at: "2025-01-01 11:00:00"}
+      - input: ref('stg_bank__deleted_records')
+        rows:
+          - {source_table: transactions, record_id: 2}
+          - {source_table: cards, record_id: 1}
+    expect:
+      rows:
+        - {transaction_id: 1, is_deleted: false}
+        - {transaction_id: 2, is_deleted: true}
+
+  - name: stg_deleted_records_extracts_primary_key
+    description: The JSON primary key is turned into a numeric record_id.
+    model: stg_bank__deleted_records
+    given:
+      - input: source('bank', 'deleted_records')
+        rows:
+          - {deletion_id: 1, table_name: transactions, record_pk: '{"transaction_id": 123}',
+             deleted_at: "2025-01-01 10:00:00", _loaded_at: "2025-01-01 11:00:00"}
+          - {deletion_id: 1, table_name: transactions, record_pk: '{"transaction_id": 123}',
+             deleted_at: "2025-01-01 10:00:00", _loaded_at: "2025-01-02 11:00:00"}
+    expect:
+      rows:
+        - {deletion_id: 1, source_table: transactions, record_id: 123}
