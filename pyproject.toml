@@ -29,6 +29,7 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
     "sqlfluff>=4.6.1",
+    "types-pyyaml>=6.0.12.20261229",
 ]
 
 # --- ruff ---------------------------------------------------------------
@@ -51,10 +52,12 @@ select = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["datalab_loader", "datalab_datagen"]
+known-first-party = ["datalab_loader", "datalab_datagen", "loader_fakes"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101"]  # assert is the point of a test
+# Destinations build DDL/DML from identifiers: validated by config.py (^\w+$) and quoted.
+"loader/src/datalab_loader/destinations/*.py" = ["S608"]
 
 # --- mypy ---------------------------------------------------------------
 [tool.mypy]
@@ -64,10 +67,16 @@ files = [
     "loader/src", "loader/tests", "source_db/datagen/src", "source_db/datagen/tests", "scripts",
 ]
 
+[[tool.mypy.overrides]]
+# pyarrow ships no type information (no py.typed): its objects are typed as Any.
+module = ["pyarrow", "pyarrow.*"]
+ignore_missing_imports = true
+
 # --- pytest -------------------------------------------------------------
 [tool.pytest.ini_options]
 testpaths = ["loader/tests", "source_db/datagen/tests"]
 addopts = ["-ra", "--strict-markers", "--import-mode=importlib"]
+pythonpath = ["loader/tests"]  # shared test doubles (loader_fakes.py)
 markers = [
     "integration: needs external services (PostgreSQL, Snowflake); excluded from pre-push",
 ]
