@@ -15,7 +15,7 @@ from datalab_datagen.migrations import apply_pending
 from datalab_datagen.mutate import mutate
 from datalab_datagen.profiles import PROFILES
 from datalab_datagen.seed import seed
-from datalab_loader.config import LoaderConfig, LoadMode, load_config
+from datalab_loader.config import LoaderConfig, LoadMode, TableConfig, load_config
 from datalab_loader.destinations.duckdb import DuckDBDestination
 from datalab_loader.runner import Runner
 from datalab_loader.sources.postgres import PostgresSource
@@ -51,10 +51,14 @@ def _run_all(config: LoaderConfig, mode: LoadMode | None = None) -> dict[str, in
     dest = _destination(config)
     try:
         runner = Runner(config, source, dest)
-        return {name: runner.run(t, mode).rows_written for name, t in config.tables.items()}
+        return {name: runner.run(t, mode).rows_written for name, t in _postgres_tables(config)}
     finally:
         source.close()
         dest.close()
+
+
+def _postgres_tables(config: LoaderConfig) -> list[tuple[str, TableConfig]]:
+    return [(n, t) for n, t in config.tables.items() if t.source_type == "postgres"]
 
 
 def _destination(config: LoaderConfig) -> DuckDBDestination:
@@ -77,7 +81,7 @@ def _scalar(conn: db.Connection, query: str) -> int:
 
 def test_first_load_copies_every_table(source_conn: db.Connection, config: LoaderConfig) -> None:
     written = _run_all(config)
-    for name, table in config.tables.items():
+    for name, table in _postgres_tables(config):
         assert written[name] == _scalar(source_conn, f"select count(*) from {table.source}")  # noqa: S608
 
 

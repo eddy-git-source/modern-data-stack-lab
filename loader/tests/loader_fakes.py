@@ -38,6 +38,7 @@ class MemorySource:
         self.cols = list(columns or COLUMNS)
         self.failures_left = 0
         self.windows: list[ExtractWindow] = []
+        self.acknowledged = 0
 
     def columns(self, table: TableConfig) -> list[Column]:
         return self.cols
@@ -45,7 +46,7 @@ class MemorySource:
     def now(self) -> datetime:
         return self.clock
 
-    def count(self, table: TableConfig) -> int:
+    def count(self, table: TableConfig) -> int | None:
         return len(self.rows)
 
     def read_batches(
@@ -71,6 +72,9 @@ class MemorySource:
             yield pa.RecordBatch.from_pylist(
                 [{c.name: r.get(c.name) for c in columns} for r in chunk], schema=schema
             )
+
+    def acknowledge(self, table: TableConfig) -> None:
+        self.acknowledged += 1
 
     def close(self) -> None:
         pass
