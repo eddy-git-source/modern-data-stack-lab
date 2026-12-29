@@ -26,7 +26,7 @@ class RunResult:
     batch_id: str
     rows_extracted: int
     rows_written: int
-    source_count: int
+    source_count: int | None
     target_count: int
 
 
@@ -50,9 +50,11 @@ def extract_window(
     return ExtractWindow(lower, upper)
 
 
-def check_counts(mode: LoadMode, source_count: int, target_count: int) -> None:
+def check_counts(mode: LoadMode, source_count: int | None, target_count: int) -> None:
     """Full refresh: exact match. Incremental / merge: RAW keeps keys deleted at the source,
-    so it may hold more keys, never fewer."""
+    so it may hold more keys, never fewer. No source count (Kafka): no check."""
+    if source_count is None:
+        return
     ok = (
         target_count == source_count
         if mode is LoadMode.FULL_REFRESH
@@ -94,6 +96,7 @@ class Runner:
             source_count = self._source.count(table)
             target_count = self._destination.target_count(table)
             check_counts(mode, source_count, target_count)
+            self._source.acknowledge(table)  # e.g. commit Kafka offsets, only now
         except Exception as exc:
             self._record(
                 table, mode, batch_id, started, window, staged, written, "failed", str(exc)

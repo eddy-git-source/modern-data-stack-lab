@@ -10,6 +10,8 @@ from datalab_loader.config import ConfigError, LoaderConfig, LoadMode, load_conf
 from datalab_loader.destinations.duckdb import DuckDBDestination
 from datalab_loader.log import configure
 from datalab_loader.runner import Runner
+from datalab_loader.sources.base import Source
+from datalab_loader.sources.kafka import KafkaSource
 from datalab_loader.sources.postgres import PostgresSource
 
 log = logging.getLogger("datalab_loader")
@@ -39,27 +41,34 @@ def _destination(config: LoaderConfig) -> DuckDBDestination:
     return DuckDBDestination(dest.path, dest.raw_schema, dest.audit_schema, dest.memory_limit)
 
 
+def _open_source(source_type: str) -> Source:
+    if source_type == "kafka":
+        return KafkaSource.from_env()
+    return PostgresSource.from_env()
+
+
 def cmd_run(config: LoaderConfig, names: list[str], mode: LoadMode | None) -> int:
+    """Load tables in order; one source per type, opened only if a table needs it."""
     unknown = sorted(set(names) - set(config.tables))
     if unknown:
         log.error("unknown table", extra={"fields": {"tables": unknown}})
         return 2
-    try:
-        source = PostgresSource.from_env()
-    except Exception as exc:
-        log.error("cannot connect to the source", extra={"fields": {"error": str(exc)}})
-        return 1
     destination = _destination(config)
+    sources: dict[str, Source] = {}
     failures = 0
     try:
-        runner = Runner(config, source, destination)
         for name in names:
+            table = config.tables[name]
             try:
-                runner.run(config.tables[name], mode)
-            except Exception:
+                if table.source_type not in sources:
+                    sources[table.source_type] = _open_source(table.source_type)
+                Runner(config, sources[table.source_type], destination).run(table, mode)
+            except Exception as exc:
                 failures += 1
+                log.error("table not loaded", extra={"fields": {"table": name, "error": str(exc)}})
     finally:
-        source.close()
+        for source in sources.values():
+            source.close()
         destination.close()
     return 1 if failures else 0
 

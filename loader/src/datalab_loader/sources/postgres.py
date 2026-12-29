@@ -90,7 +90,7 @@ class PostgresSource:
             raise RuntimeError("could not read the source clock")
         return row[0]
 
-    def count(self, table: TableConfig) -> int:
+    def count(self, table: TableConfig) -> int | None:
         query = sql.SQL("select count(*) from {}.{}").format(
             sql.Identifier(table.source_schema), sql.Identifier(table.source_table)
         )
@@ -109,6 +109,9 @@ class PostgresSource:
             cur.execute(query)
             while rows := cur.fetchmany(batch_size):
                 yield _to_record_batch(rows, schema)
+
+    def acknowledge(self, table: TableConfig) -> None:
+        """Nothing to confirm: the audit table records how far the load went."""
 
     def close(self) -> None:
         self._conn.close()
