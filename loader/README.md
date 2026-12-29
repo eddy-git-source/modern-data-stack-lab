@@ -1,7 +1,8 @@
 # datalab-loader
 
 Loader générique piloté par YAML : PostgreSQL (ou toute `Source`) → Parquet → destination.
-Conception et mesures : [ADR 0007](../docs/adr/0007-generic-loader.md).
+Fonctionnement et justification étape par étape : [docs/loader-fonctionnement.md](../docs/loader-fonctionnement.md).
+Décisions et mesures : [ADR 0007](../docs/adr/0007-generic-loader.md).
 
 Destination actuelle : **DuckDB local** (`data/local_warehouse.duckdb`), qui sert de doublure à
 Snowflake (phase 4b) et suit la même sémantique de chargement.

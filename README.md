@@ -39,7 +39,7 @@ just load-status  # derniers chargements
 ```
 
 Détails de la source et catalogue des anomalies injectées : [source_db/README.md](source_db/README.md).
-Loader : [loader/README.md](loader/README.md).
+Loader : [loader/README.md](loader/README.md) et [fonctionnement détaillé](docs/loader-fonctionnement.md).
 
 `just` seul liste toutes les commandes. Dans VS Code : installer les extensions recommandées,
 puis `Ctrl+Shift+B` lance `just check`.
