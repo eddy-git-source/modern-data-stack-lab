@@ -1,0 +1,7 @@
+# Incremental: RAW keeps every version (address changes -> SCD2 in dbt).
+name: customers
+source: bank.customers
+target: CUSTOMERS
+primary_key: [customer_id]
+mode: incremental
+watermark_column: updated_at

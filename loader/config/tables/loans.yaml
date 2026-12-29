@@ -1,0 +1,6 @@
+name: loans
+source: bank.loans
+target: LOANS
+primary_key: [loan_id]
+mode: merge
+watermark_column: updated_at

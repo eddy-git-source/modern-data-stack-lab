@@ -1,0 +1,7 @@
+# Hard deletes captured at the source (ADR 0006): append-only.
+name: deleted_records
+source: audit.deleted_records
+target: DELETED_RECORDS
+primary_key: [deletion_id]
+mode: incremental
+watermark_column: deleted_at

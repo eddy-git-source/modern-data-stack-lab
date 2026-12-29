@@ -1,0 +1,7 @@
+# Small reference table: reloaded entirely.
+name: branches
+source: bank.branches
+target: BRANCHES
+primary_key: [branch_id]
+mode: full_refresh
+watermark_column: updated_at
