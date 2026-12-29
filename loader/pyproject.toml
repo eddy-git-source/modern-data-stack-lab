@@ -5,6 +5,7 @@ description = "Generic, YAML-driven loader: source -> Parquet -> Snowflake stage
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "confluent-kafka>=2.16.2",
     "duckdb>=2.0.1",
     "psycopg[binary]>=3.3.11",
     "pyarrow>=27.0.0",
