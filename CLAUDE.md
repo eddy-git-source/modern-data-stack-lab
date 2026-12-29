@@ -7,6 +7,7 @@ Données 100 % synthétiques. Contexte complet : [README.md](README.md), décisi
 Phases 1 et 2 terminées. Pas encore de compte Snowflake : **5a** (dbt hors connexion) et
 **4a** (loader vers DuckDB local, doublure de Snowflake) sont faites ; restent la phase 3
 (Snowflake), 4b (destination Snowflake) et la fin de la phase 5 (exécution réelle).
+Ajouts validés : **phase 10 — Kafka** (autorisations carte, ADR 0008, en cours) puis **phase 11 — Airflow**.
 S'arrêter à la fin de chaque phase : ce qui marche, comment vérifier, ce qui reste, coût consommé.
 
 ## Commandes (toujours via just, identiques Windows / CI ; just charge .env)
@@ -16,6 +17,8 @@ S'arrêter à la fin de chaque phase : ce qui marche, comment vérifier, ce qui 
   `just evolve` · `just db-stats` · `just db-psql` · `just db-destroy` (destructif)
 - Loader : `just load --table X [--mode M]` · `just load --all` · `just load-status` ·
   `just load-check` · `just load-reset` (supprime la base DuckDB locale)
+- Kafka : `just kafka-up` · `just stream N` (`--part`, `--schema-version 2`) · `just kafka-lag` ·
+  `just kafka-topics` · `just kafka-down` · `just kafka-destroy` (destructif)
 - dbt : `just dbt-parse` · `just dbt-compile` (hors connexion) · `just dbt <args>` (Snowflake)
 - Python : toujours `uv run …`, jamais pip. Ajouter une dépendance : `uv add` (ou `uv add --dev`).
 - Appeler `datagen` ou `loader` hors de just : le `.env` n'est pas chargé (erreur POSTGRES_PASSWORD).
@@ -40,5 +43,6 @@ S'arrêter à la fin de chaque phase : ce qui marche, comment vérifier, ce qui 
 - Vérifier versions et syntaxes dans la doc officielle, pas de mémoire.
 - Demander avant toute action coûteuse (warehouse > S, volume L) ou destructrice.
 - Ne jamais inventer un résultat ni une mesure ; signaler ce qui n'a pas été testé.
-- Solution la plus simple ; pas de Kafka/Airflow/Kubernetes sans accord.
+- Solution la plus simple ; Kafka et Airflow validés (phases 10-11), pas d'autre brique lourde
+  (Kubernetes, Spark…) sans accord.
 - Mesures : protocole dans README § Expériences (1 variable, baseline, cache contrôlé, ≥ 3 runs).

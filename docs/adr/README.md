@@ -13,4 +13,5 @@ Conséquences. Une décision remplacée n'est pas supprimée : son statut devien
 | [0005](0005-synthetic-source-design.md) | Conception de la source synthétique | Acceptée |
 | [0006](0006-raw-layer-contract.md) | Contrat de la couche RAW | Acceptée |
 | [0007](0007-generic-loader.md) | Loader générique : conception | Acceptée (destination Snowflake : phase 4b) |
+| [0008](0008-kafka-card-authorizations.md) | Flux Kafka des autorisations carte | Acceptée |
 | — | Snowflake en code (SQL + Snowflake CLI vs Terraform vs DCM) | Phase 3 |

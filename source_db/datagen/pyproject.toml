@@ -5,6 +5,7 @@ description = "Seeded synthetic banking data generator for the PostgreSQL source
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "confluent-kafka>=2.16.2",
     "numpy>=2.5.5",
     "psycopg[binary]>=3.3.11",
 ]

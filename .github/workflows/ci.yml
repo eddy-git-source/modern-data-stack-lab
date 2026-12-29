@@ -70,7 +70,35 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
+      # Same single-node KRaft configuration as source_db/compose.yaml (ADR 0008).
+      kafka:
+        image: apache/kafka:4.4.0
+        env:
+          KAFKA_NODE_ID: 1
+          KAFKA_PROCESS_ROLES: broker,controller
+          KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+          KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+          KAFKA_LISTENERS: HOST://0.0.0.0:9092,DOCKER://0.0.0.0:29092,CONTROLLER://localhost:9093
+          KAFKA_ADVERTISED_LISTENERS: HOST://127.0.0.1:9092,DOCKER://kafka:29092
+          KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: HOST:PLAINTEXT,DOCKER:PLAINTEXT,CONTROLLER:PLAINTEXT
+          KAFKA_INTER_BROKER_LISTENER_NAME: DOCKER
+          KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+          KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+          KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+          KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+          KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+          KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+          KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+          KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+        ports:
+          - 9092:9092
+        options: >-
+          --health-cmd "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server 127.0.0.1:9092"
+          --health-interval 5s
+          --health-timeout 10s
+          --health-retries 30
     env:
+      KAFKA_BOOTSTRAP_SERVERS: 127.0.0.1:9092
       POSTGRES_HOST: localhost
       POSTGRES_PORT: "5432"
       POSTGRES_DB: bank
@@ -90,11 +118,13 @@ jobs:
       # change the source (new versions, deletions, new columns), load again, rerun.
       - run: just load-check
       - run: just seed S
+      - run: just stream 5000
       - run: just load --all
       - run: just mutate 2
       - run: just evolve
       - run: just mutate 1
       - run: just db-stats
+      - run: just stream 5000 --part 1 --schema-version 2
       - run: just load --all
       - run: just load --all
       - run: just load-status

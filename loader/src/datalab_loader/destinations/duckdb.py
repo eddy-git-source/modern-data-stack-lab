@@ -192,15 +192,18 @@ def _key_match(table: TableConfig, left: str, right: str) -> str:
 
 
 def _incremental_sql(table: TableConfig, target: str) -> str:
-    """Append new versions only: a (key, watermark) pair already in RAW is skipped.
+    """Append new versions only: a (key, watermark) pair already in RAW, or already seen in the
+    same batch (a re-sent Kafka message), is skipped.
 
     This makes reruns and the overlap re-read idempotent (ADR 0006: RAW keeps versions).
     """
     if table.watermark_column is None:
         raise ValueError(f"{table.name}: incremental mode requires watermark_column")
     wm = q(table.watermark_column)
+    keys = ", ".join(q(k) for k in table.primary_key)
+    batch = f"(from {_STAGING} qualify row_number() over (partition by {keys}, {wm}) = 1)"
     return (
-        f"insert into {target} by name select s.* from {_STAGING} s where not exists ("
+        f"insert into {target} by name select s.* from {batch} s where not exists ("
         f"select 1 from {target} t where {_key_match(table, 't', 's')}"
         f" and t.{wm} is not distinct from s.{wm})"
     )

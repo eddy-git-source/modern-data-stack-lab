@@ -1,0 +1,31 @@
+# Card authorization stream (Kafka, ADR 0008). Consumed in micro-batches; offsets are committed
+# only after a successful load. Duplicates (re-sent messages) are removed by the incremental
+# anti-join on (authorization_id, event_ts).
+#
+# `columns` is the message contract (schema_version 1). The loader also adds kafka_partition,
+# kafka_offset, kafka_timestamp and payload (the original JSON): a field added by the producer
+# (e.g. `wallet` in schema_version 2) is kept in `payload` until it is declared here.
+name: card_authorizations
+source_type: kafka
+source: card.authorizations
+target: CARD_AUTHORIZATIONS
+primary_key: [authorization_id]
+mode: incremental
+watermark_column: event_ts
+kafka:
+  dead_letter_topic: card.authorizations.dlq
+  max_messages: 1000000
+columns:
+  - {name: authorization_id, type: text, nullable: false}
+  - {name: schema_version, type: integer, nullable: false}
+  - {name: card_id, type: bigint, nullable: false}
+  - {name: account_id, type: bigint, nullable: false}
+  - {name: event_ts, type: timestamp with time zone, nullable: false}
+  - {name: amount, type: numeric, precision: 18, scale: 2, nullable: false}
+  - {name: currency, type: text, nullable: false}
+  - {name: merchant_name, type: text}
+  - {name: merchant_category, type: text}
+  - {name: merchant_country, type: text}
+  - {name: entry_mode, type: text}
+  - {name: status, type: text, nullable: false}
+  - {name: decline_reason, type: text}

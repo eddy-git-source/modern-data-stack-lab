@@ -32,6 +32,12 @@ watermark_column: updated_at   # obligatoire en incremental
 Une clé inconnue est rejetée. Les réglages globaux (taille des lots, fichiers, recouvrement,
 compression, reprises, destination) sont dans `config/loader.yaml`.
 
+### Source Kafka
+`source_type: kafka`, `source: <topic>`, plus les colonnes du message (le contrat) et un bloc
+`kafka` (topic de rejet, messages par exécution). Exemple complet :
+[config/tables/card_authorizations.yaml](config/tables/card_authorizations.yaml) ; conception :
+[ADR 0008](../docs/adr/0008-kafka-card-authorizations.md).
+
 ## Modes
 | Mode | Effet dans RAW | Usage |
 |---|---|---|
@@ -43,7 +49,7 @@ compression, reprises, destination) sont dans `config/loader.yaml`.
 | Module | Rôle |
 |---|---|
 | `config.py` | modèles pydantic stricts, lecture du YAML |
-| `sources/` | `Source` (Protocol), `PostgresSource` (curseur serveur) |
+| `sources/` | `Source` (Protocol), `PostgresSource` (curseur serveur), `KafkaSource` (micro-lots, DLQ, offsets validés après chargement) |
 | `stage.py` | écriture Parquet, découpage en fichiers, colonnes techniques |
 | `destinations/` | `Destination` (Protocol), `DuckDBDestination` |
 | `runner.py` | fenêtre, extraction, chargement, comptages, audit, reprises |

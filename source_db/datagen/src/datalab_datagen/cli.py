@@ -1,10 +1,11 @@
-"""Command line: `datagen seed | mutate | evolve | stats`."""
+"""Command line: `datagen seed | mutate | evolve | stats | stream`."""
 
 import argparse
 import json
 import logging
 import sys
 from collections.abc import Sequence
+from datetime import timedelta
 
 from psycopg import sql
 
@@ -13,6 +14,7 @@ from datalab_datagen.migrations import apply_pending, current_version
 from datalab_datagen.mutate import mutate, read_state
 from datalab_datagen.profiles import PROFILES, get_profile
 from datalab_datagen.seed import SourceNotEmptyError, seed
+from datalab_datagen.stream import stream_day
 
 TABLES = ("branches", "customers", "accounts", "cards", "transactions", "loans", "fx_rates")
 DEFAULT_SEED = 42
@@ -29,6 +31,14 @@ def _parser() -> argparse.ArgumentParser:
     p_mutate.add_argument("--days", type=int, default=1)
     sub.add_parser("evolve", help="apply pending schema migrations (new columns)")
     sub.add_parser("stats", help="print row counts and generator state as JSON")
+    p_stream = sub.add_parser(
+        "stream", help="publish card authorizations of the next simulated day to Kafka"
+    )
+    p_stream.add_argument("--events", type=int, default=10_000)
+    p_stream.add_argument(
+        "--part", type=int, default=0, help="another slice of the same day (same part = replay)"
+    )
+    p_stream.add_argument("--schema-version", type=int, choices=[1, 2], default=1)
     return parser
 
 
@@ -67,6 +77,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                 return 2
         elif args.command == "mutate":
             result = mutate(conn, days=args.days)
+        elif args.command == "stream":
+            state = read_state(conn)
+            result = stream_day(
+                conn,
+                state.seed,
+                state.simulated_date + timedelta(days=1),
+                args.events,
+                part=args.part,
+                schema_version=args.schema_version,
+            )
         elif args.command == "evolve":
             result = [f"{m.version:03d}_{m.name}" for m in apply_pending(conn)]
         else:

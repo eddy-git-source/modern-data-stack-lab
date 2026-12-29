@@ -17,6 +17,8 @@ pas dépendre du mode choisi pour une table.
 - Une table RAW par table source, **même nom et mêmes noms de colonnes** que dans
   PostgreSQL (`bank.transactions` → `RAW.TRANSACTIONS`, identifiants non quotés).
 - `audit.deleted_records` → `RAW.DELETED_RECORDS`.
+- Topic Kafka `card.authorizations` → `RAW.CARD_AUTHORIZATIONS` : colonnes du contrat YAML,
+  plus `kafka_partition`, `kafka_offset`, `kafka_timestamp` et `payload` (ADR 0008).
 
 ### Colonnes techniques (ajoutées par le loader à chaque ligne)
 | Colonne | Type Snowflake | Sens |

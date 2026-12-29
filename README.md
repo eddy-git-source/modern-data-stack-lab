@@ -7,6 +7,7 @@ Banc de test versionné et reproductible pour simuler une chaîne de données ba
 flowchart LR
     PG[(PostgreSQL<br/>Docker)] -->|datagen<br/>graine fixe| PG
     PG -->|loader Python<br/>YAML, batches| PQ[Parquet]
+    K[[Kafka<br/>autorisations carte]] -->|loader<br/>micro-lots| PQ
     PQ -->|PUT| ST[Stage interne<br/>Snowflake]
     ST -->|COPY INTO| RAW[(RAW)]
     RAW --> STG[staging] --> INT[intermediate] --> MART[marts]
@@ -36,6 +37,11 @@ just test-integration
 # Loader (destination locale DuckDB en attendant Snowflake)
 just load --all   # PostgreSQL -> Parquet -> data/local_warehouse.duckdb (RAW + AUDIT)
 just load-status  # derniers chargements
+
+# Flux Kafka des autorisations carte
+just kafka-up
+just stream 10000
+just load --table card_authorizations
 ```
 
 Détails de la source et catalogue des anomalies injectées : [source_db/README.md](source_db/README.md).
@@ -70,6 +76,8 @@ puis `Ctrl+Shift+B` lance `just check`.
 | 7 | Expériences Snowflake | ⏳ |
 | 8 | Expériences dbt | ⏳ |
 | 9 | Bilan final | ⏳ |
+| 10 | Streaming : Kafka (autorisations carte) | 🟡 flux local : [bilan](docs/bilans/phase-10-kafka.md) ; rapprochement et connecteur Snowflake à faire |
+| 11 | Orchestration : Airflow | ⏳ |
 
 ## Expériences — protocole de mesure
 

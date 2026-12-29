@@ -23,8 +23,8 @@ def _table(**overrides: object) -> dict[str, object]:
 def test_repository_config_declares_every_source_table() -> None:
     config = load_config(REPO_CONFIG)
     assert set(config.tables) == {
-        "accounts", "branches", "cards", "customers", "deleted_records", "fx_rates", "loans",
-        "transactions",
+        "accounts", "branches", "card_authorizations", "cards", "customers", "deleted_records",
+        "fx_rates", "loans", "transactions",
     }  # fmt: skip
     assert config.tables["transactions"].mode is LoadMode.INCREMENTAL
     assert config.tables["fx_rates"].primary_key == ("rate_date", "base_currency", "quote_currency")

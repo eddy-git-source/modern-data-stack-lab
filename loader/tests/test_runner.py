@@ -3,13 +3,15 @@
 from datetime import timedelta
 from pathlib import Path
 
+import pyarrow as pa
 import pytest
 
-from datalab_loader.columns import Column
+from datalab_loader.columns import Column, arrow_schema
 from datalab_loader.config import LoadMode
 from datalab_loader.destinations.base import LoadRequest
 from datalab_loader.destinations.duckdb import DuckDBDestination
 from datalab_loader.runner import CountMismatchError, Runner, extract_window
+from datalab_loader.stage import ParquetStager
 from loader_fakes import COLUMNS, T0, MemorySource, destination, loader_config, rows, table_config
 
 
@@ -163,3 +165,36 @@ def test_failed_load_leaves_the_target_untouched(tmp_path: Path) -> None:
         dest.load(missing)
     dest.close()
     assert _query(tmp_path, "select count(*) from RAW.ITEMS") == [(2,)]
+
+
+def test_duplicates_inside_one_batch_are_loaded_once(tmp_path: Path) -> None:
+    """A re-sent Kafka message can sit in the same micro-batch as the original."""
+    data = rows(3)
+    batch = pa.RecordBatch.from_pylist([*data, data[1]], schema=arrow_schema(COLUMNS))
+    with ParquetStager(
+        tmp_path / "s", "b1", T0, arrow_schema(COLUMNS), rows_per_file=10, compression="snappy"
+    ) as stager:
+        stager.write(batch)
+    dest = destination(tmp_path)
+    request = LoadRequest(table_config(), LoadMode.INCREMENTAL, "b1", stager.result.files)
+    assert dest.load(request) == 3
+    assert dest.load(request) == 0
+    dest.close()
+
+
+def test_source_is_acknowledged_only_after_a_successful_run(tmp_path: Path) -> None:
+    source = MemorySource(rows(2), clock=T0)
+    _run(tmp_path, source, LoadMode.INCREMENTAL)
+    assert source.acknowledged == 1
+    source.count = lambda table: 99  # type: ignore[method-assign]
+    with pytest.raises(CountMismatchError):
+        _run(tmp_path, source, LoadMode.FULL_REFRESH)
+    assert source.acknowledged == 1  # failed run: offsets would not be committed
+
+
+def test_no_count_check_when_the_source_has_no_count(tmp_path: Path) -> None:
+    source = MemorySource(rows(2), clock=T0)
+    source.count = lambda table: None  # type: ignore[method-assign]
+    assert _run(tmp_path, source, LoadMode.FULL_REFRESH) == 2
+    audit = _query(tmp_path, "select source_count, target_count from AUDIT.load_runs")
+    assert audit == [(None, 2)]

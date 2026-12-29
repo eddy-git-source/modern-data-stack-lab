@@ -50,6 +50,31 @@ db-psql:
 db-size:
     {{ compose }} exec postgres psql -U {{ env("POSTGRES_USER", "bank") }} -d {{ env("POSTGRES_DB", "bank") }} -c "select pg_size_pretty(pg_database_size(current_database())) as db_size"
 
+# --- card authorization stream (Kafka in Docker, ADR 0008) -----------------
+
+kafka_bin := "docker exec datalab-kafka /opt/kafka/bin"
+
+# Start Kafka (single node, KRaft) and wait until it is healthy
+kafka-up:
+    {{ compose }} --profile streaming up -d --wait kafka
+
+# Stop Kafka (messages are kept in the volume)
+kafka-down:
+    {{ compose }} --profile streaming stop kafka
+
+# DESTRUCTIVE: stop Kafka and delete its volume (all messages and consumer offsets)
+kafka-destroy:
+    {{ compose }} --profile streaming rm -s -f -v kafka
+    docker volume rm datalab_kafkadata
+
+# List topics with their partitions
+kafka-topics:
+    {{ kafka_bin }}/kafka-topics.sh --bootstrap-server 127.0.0.1:9092 --describe
+
+# Consumer groups: committed offsets and lag per partition
+kafka-lag:
+    {{ kafka_bin }}/kafka-consumer-groups.sh --bootstrap-server 127.0.0.1:9092 --describe --all-groups
+
 # --- data generator ----------------------------------------------------------
 
 # Rebuild the source with a volume profile (S, M, L); add --force to replace existing data
@@ -63,6 +88,10 @@ mutate days="1":
 # Apply pending source schema migrations (new columns)
 evolve:
     uv run --frozen datagen evolve
+
+# Publish card authorizations of the next simulated day to Kafka, e.g. `just stream 50000`
+stream events="10000" *args="":
+    uv run --frozen datagen stream --events {{ events }} {{ args }}
 
 # Row counts and generator state
 db-stats:
