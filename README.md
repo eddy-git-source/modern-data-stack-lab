@@ -32,9 +32,14 @@ just db-up     # PostgreSQL 18.7 sur localhost
 just seed S    # 100 k transactions synthétiques (M : 5 M, environ 2 min 20)
 just mutate 3  # simule 3 jours : nouvelles transactions, retards, corrections, suppressions
 just test-integration
+
+# Loader (destination locale DuckDB en attendant Snowflake)
+just load --all   # PostgreSQL -> Parquet -> data/local_warehouse.duckdb (RAW + AUDIT)
+just load-status  # derniers chargements
 ```
 
 Détails de la source et catalogue des anomalies injectées : [source_db/README.md](source_db/README.md).
+Loader : [loader/README.md](loader/README.md).
 
 `just` seul liste toutes les commandes. Dans VS Code : installer les extensions recommandées,
 puis `Ctrl+Shift+B` lance `just check`.
@@ -59,7 +64,7 @@ puis `Ctrl+Shift+B` lance `just check`.
 | 1 | Socle : dépôt, outillage, VS Code, hooks, CI minimale | ✅ [bilan](docs/bilans/phase-01-socle.md) |
 | 2 | PostgreSQL Docker et générateur de données | ✅ [bilan](docs/bilans/phase-02-source.md) |
 | 3 | Snowflake as code, RBAC, garde-fous de coût | ⏳ |
-| 4 | Loader générique, chargement S puis M | ⏳ |
+| 4 | Loader générique, chargement S puis M | 🟡 4a vers DuckDB local : [bilan](docs/bilans/phase-04a-loader-local.md) ; 4b (Snowflake) à faire |
 | 5 | Projet dbt : modèles, tests, documentation | 🟡 5a hors connexion : [bilan](docs/bilans/phase-05a-dbt-offline.md) |
 | 6 | CI/CD complète et dbt platform | ⏳ |
 | 7 | Expériences Snowflake | ⏳ |

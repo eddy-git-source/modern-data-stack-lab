@@ -1,6 +1,7 @@
 # 0006 — Contrat de la couche RAW
 
-- Statut : Acceptée (à confirmer à la première exécution sur Snowflake, phases 3 et 4)
+- Statut : Acceptée (à confirmer à la première exécution sur Snowflake, phases 3 et 4).
+  Respecté par le loader local (phase 4a), avec un test d'intégration sur les noms, les types et les colonnes techniques.
 - Date : 2026-12-23
 
 ## Contexte
@@ -20,9 +21,9 @@ pas dépendre du mode choisi pour une table.
 ### Colonnes techniques (ajoutées par le loader à chaque ligne)
 | Colonne | Type Snowflake | Sens |
 |---|---|---|
-| `_LOADED_AT` | `TIMESTAMP_NTZ` (UTC) | instant du `COPY INTO` |
+| `_LOADED_AT` | `TIMESTAMP_NTZ` (UTC) | début de l'exécution du loader pour la table : identique pour toutes les lignes d'un lot (précisé en phase 4a, ADR 0007) |
 | `_BATCH_ID` | `VARCHAR` | identifiant du lot de chargement (un lot = une exécution du loader pour une table) |
-| `_SOURCE_FILE` | `VARCHAR` | fichier Parquet d'origine dans le stage |
+| `_SOURCE_FILE` | `VARCHAR` | nom du fichier Parquet d'origine (`part-NNNNN.parquet`), unique dans un lot |
 
 ### Types
 | PostgreSQL | RAW Snowflake |
