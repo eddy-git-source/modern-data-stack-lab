@@ -1,0 +1,7 @@
+# Composite key.
+name: fx_rates
+source: bank.fx_rates
+target: FX_RATES
+primary_key: [rate_date, base_currency, quote_currency]
+mode: merge
+watermark_column: updated_at

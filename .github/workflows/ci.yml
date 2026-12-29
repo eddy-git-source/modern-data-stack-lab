@@ -86,12 +86,18 @@ jobs:
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
       - run: just sync
       - run: just test-integration
-      # End-to-end smoke test of the CLI on profile S (the CI volume).
+      # End-to-end smoke test of both CLIs on profile S (the CI volume): generate, load,
+      # change the source (new versions, deletions, new columns), load again, rerun.
+      - run: just load-check
       - run: just seed S
+      - run: just load --all
       - run: just mutate 2
       - run: just evolve
       - run: just mutate 1
       - run: just db-stats
+      - run: just load --all
+      - run: just load --all
+      - run: just load-status
 
   secrets:
     name: secrets

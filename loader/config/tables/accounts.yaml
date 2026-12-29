@@ -1,0 +1,6 @@
+name: accounts
+source: bank.accounts
+target: ACCOUNTS
+primary_key: [account_id]
+mode: merge
+watermark_column: updated_at

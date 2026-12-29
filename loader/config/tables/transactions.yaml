@@ -1,0 +1,7 @@
+# Largest table: incremental, corrections and reversals arrive as new versions.
+name: transactions
+source: bank.transactions
+target: TRANSACTIONS
+primary_key: [transaction_id]
+mode: incremental
+watermark_column: updated_at

@@ -4,9 +4,9 @@ Banc de test bancaire : PostgreSQL (Docker) → loader Python → stage Snowflak
 Données 100 % synthétiques. Contexte complet : [README.md](README.md), décisions : [docs/adr/](docs/adr/).
 
 ## Phase en cours
-Phases 1 et 2 terminées. **Phase 5a — squelette dbt hors connexion** (en revue) : pas encore
-de compte Snowflake, donc phases 3 (Snowflake) et 4 (loader) en attente ; la phase 5 ne sera
-close qu'après exécution réelle sur Snowflake.
+Phases 1 et 2 terminées. Pas encore de compte Snowflake : **5a** (dbt hors connexion) et
+**4a** (loader vers DuckDB local, doublure de Snowflake) sont faites ; restent la phase 3
+(Snowflake), 4b (destination Snowflake) et la fin de la phase 5 (exécution réelle).
 S'arrêter à la fin de chaque phase : ce qui marche, comment vérifier, ce qui reste, coût consommé.
 
 ## Commandes (toujours via just, identiques Windows / CI ; just charge .env)
@@ -14,9 +14,11 @@ S'arrêter à la fin de chaque phase : ce qui marche, comment vérifier, ce qui 
 - `just fmt` · `just lint` · `just typecheck` · `just test` · `just test-integration` · `just hooks`
 - Source : `just env-init` · `just db-up` · `just seed S|M` (`--force`) · `just mutate N` ·
   `just evolve` · `just db-stats` · `just db-psql` · `just db-destroy` (destructif)
+- Loader : `just load --table X [--mode M]` · `just load --all` · `just load-status` ·
+  `just load-check` · `just load-reset` (supprime la base DuckDB locale)
 - dbt : `just dbt-parse` · `just dbt-compile` (hors connexion) · `just dbt <args>` (Snowflake)
 - Python : toujours `uv run …`, jamais pip. Ajouter une dépendance : `uv add` (ou `uv add --dev`).
-- Appeler `datagen` hors de just : le `.env` n'est pas chargé (erreur POSTGRES_PASSWORD).
+- Appeler `datagen` ou `loader` hors de just : le `.env` n'est pas chargé (erreur POSTGRES_PASSWORD).
 
 ## Conventions
 - Langue : échanges et docs en français ; code, commits, noms d'objets en anglais.

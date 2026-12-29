@@ -1,0 +1,18 @@
+# Global loader settings. One file per table in tables/: adding a table = adding a YAML file.
+batch_size: 50000          # rows per round trip (server-side cursor): bounds memory
+rows_per_file: 1000000     # Parquet file rollover
+overlap_seconds: 600       # re-read window before the last loaded watermark (ADR 0005)
+compression: snappy
+stage_dir: data/stage
+keep_staged_files: false
+retry:
+  attempts: 3
+  base_delay_seconds: 1.0
+source:
+  type: postgres           # connection from POSTGRES_* environment variables (.env)
+destination:
+  type: duckdb             # local stand-in until the Snowflake destination (phase 4b)
+  path: data/local_warehouse.duckdb
+  raw_schema: RAW
+  audit_schema: AUDIT
+  memory_limit: 1GB         # DuckDB cap (default: 80 % of RAM); spills to disk beyond it

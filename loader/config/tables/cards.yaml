@@ -1,0 +1,6 @@
+name: cards
+source: bank.cards
+target: CARDS
+primary_key: [card_id]
+mode: merge
+watermark_column: updated_at
