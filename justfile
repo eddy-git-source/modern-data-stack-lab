@@ -68,6 +68,24 @@ evolve:
 db-stats:
     uv run --frozen datagen stats
 
+# --- loader (PostgreSQL -> Parquet -> local DuckDB until Snowflake, phase 4b) ----
+
+# Load tables, e.g. `just load --table transactions --mode incremental` or `just load --all`
+load *args:
+    uv run --frozen loader run {{ args }}
+
+# Latest loads from the audit table
+load-status:
+    uv run --frozen loader status
+
+# Validate the YAML configuration of the loader
+load-check:
+    uv run --frozen loader check-config
+
+# Delete the local warehouse and staged files (destructive, local only)
+load-reset:
+    uv run --frozen python -c "import shutil; shutil.rmtree('data/stage', True); import pathlib; [p.unlink() for p in pathlib.Path('data').glob('local_warehouse.duckdb*')]"
+
 # --- quality --------------------------------------------------------------
 
 # Format Python code and apply safe lint fixes
