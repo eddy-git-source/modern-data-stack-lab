@@ -8,8 +8,8 @@ keep_staged_files: false
 retry:
   attempts: 3
   base_delay_seconds: 1.0
-source:
-  type: postgres           # connection from POSTGRES_* environment variables (.env)
+# Sources are chosen per table (source_type). Connections come from the environment (.env):
+# POSTGRES_* for postgres, KAFKA_BOOTSTRAP_SERVERS for kafka.
 destination:
   type: duckdb             # local stand-in until the Snowflake destination (phase 4b)
   path: data/local_warehouse.duckdb

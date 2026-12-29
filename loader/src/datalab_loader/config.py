@@ -11,8 +11,11 @@ from typing import Literal, Self
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from datalab_loader.columns import Column, UnsupportedTypeError
+
 _QUALIFIED = re.compile(r"^\w+\.\w+$")
 _IDENT = re.compile(r"^\w+$")
+_TOPIC = re.compile(r"^[\w.-]+$")
 
 
 class LoadMode(StrEnum):
@@ -25,18 +28,46 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+class ColumnConfig(_Strict):
+    """A column of a source without a catalogue (Kafka): the YAML is the contract."""
+
+    name: str = Field(pattern=r"^\w+$")
+    type: str = Field(description="PostgreSQL type name, e.g. bigint, text, numeric")
+    precision: int | None = None
+    scale: int | None = None
+    nullable: bool = True
+
+    def to_column(self) -> Column:
+        return Column(self.name, self.type, self.precision, self.scale)
+
+
+class KafkaTableConfig(_Strict):
+    dead_letter_topic: str | None = Field(
+        default=None, pattern=r"^[\w.-]+$", description="Unreadable messages; none = fail"
+    )
+    max_messages: int = Field(default=1_000_000, ge=1, description="Per run (micro-batch)")
+
+
 class TableConfig(_Strict):
     name: str
-    source: str = Field(description="Qualified source table, e.g. bank.transactions")
+    source_type: Literal["postgres", "kafka"] = "postgres"
+    source: str = Field(description="postgres: schema.table; kafka: topic")
     target: str = Field(description="Target table name in the RAW schema")
     primary_key: tuple[str, ...] = Field(min_length=1)
     mode: LoadMode
     watermark_column: str | None = None
+    columns: tuple[ColumnConfig, ...] = ()
+    kafka: KafkaTableConfig | None = None
 
     @model_validator(mode="after")
     def _check(self) -> Self:
-        if not _QUALIFIED.match(self.source):
-            raise ValueError(f"source must be 'schema.table', got {self.source!r}")
+        if self.source_type == "postgres":
+            if not _QUALIFIED.match(self.source):
+                raise ValueError(f"source must be 'schema.table', got {self.source!r}")
+            if self.columns or self.kafka:
+                raise ValueError("columns and kafka only apply to kafka sources")
+        else:
+            self._check_kafka()
         # Identifiers end up in generated SQL: plain word characters only.
         for ident in (self.name, self.target, *self.primary_key, self.watermark_column or "x"):
             if not _IDENT.match(ident):
@@ -44,6 +75,21 @@ class TableConfig(_Strict):
         if self.mode is LoadMode.INCREMENTAL and self.watermark_column is None:
             raise ValueError("incremental mode requires watermark_column")
         return self
+
+    def _check_kafka(self) -> None:
+        if not _TOPIC.match(self.source):
+            raise ValueError(f"invalid topic {self.source!r}")
+        if not self.columns:
+            raise ValueError("a kafka source needs its columns (the message contract)")
+        names = [c.name for c in self.columns]
+        for required in (*self.primary_key, self.watermark_column):
+            if required is not None and required not in names:
+                raise ValueError(f"{required!r} must be a declared column")
+        for column in self.columns:
+            try:
+                _ = column.to_column().arrow_type
+            except UnsupportedTypeError as exc:
+                raise ValueError(str(exc)) from None
 
     @property
     def source_schema(self) -> str:
@@ -60,10 +106,6 @@ class TableConfig(_Strict):
 class RetryConfig(_Strict):
     attempts: int = Field(default=3, ge=1)
     base_delay_seconds: float = Field(default=1.0, ge=0)
-
-
-class SourceConfig(_Strict):
-    type: Literal["postgres"] = "postgres"
 
 
 class DestinationConfig(_Strict):
@@ -86,7 +128,6 @@ class LoaderConfig(_Strict):
     stage_dir: Path = Path("data/stage")
     keep_staged_files: bool = False
     retry: RetryConfig = RetryConfig()
-    source: SourceConfig = SourceConfig()
     destination: DestinationConfig = DestinationConfig()
     tables: dict[str, TableConfig] = Field(default_factory=dict)
 
