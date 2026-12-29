@@ -15,6 +15,13 @@ just evolve          # applique les migrations de schéma en attente (nouvelles 
 just db-stats        # volumes et état du générateur (JSON)
 just db-psql         # console psql
 just db-destroy      # DESTRUCTIF : supprime le volume (toutes les données locales)
+
+# Flux Kafka des autorisations carte (ADR 0008)
+just kafka-up        # démarre Kafka (un nœud KRaft, 127.0.0.1:9092)
+just stream 10000    # publie 10 000 autorisations du jour simulé suivant (`--part N`, `--schema-version 2`)
+just kafka-topics    # topics et partitions
+just kafka-lag       # offsets validés et retard des consommateurs
+just kafka-down      # arrête Kafka (messages conservés) ; `just kafka-destroy` les supprime
 ```
 
 ## Profils de volume

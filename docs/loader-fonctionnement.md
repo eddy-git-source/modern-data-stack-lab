@@ -366,6 +366,26 @@ code de retour 1 signale le problème à la CI ou à un orchestrateur.
 
 ---
 
+## Variante : source Kafka (autorisations carte)
+
+La table `card_authorizations` lit le topic `card.authorizations` au lieu de PostgreSQL
+([ADR 0008](adr/0008-kafka-card-authorizations.md), code
+[sources/kafka.py](../loader/src/datalab_loader/sources/kafka.py)). Les étapes 4 (Parquet) et
+5 (chargement) sont identiques ; les autres changent ainsi :
+
+| Étape | PostgreSQL | Kafka | Pourquoi |
+|---|---|---|---|
+| 1. Configuration | colonnes lues dans `information_schema` | colonnes **déclarées dans le YAML** (`columns`), plus un bloc `kafka` (DLQ, `max_messages`) | Un topic n'a pas de catalogue : le YAML est le contrat entre le producteur et le loader. |
+| 2. Fenêtre | watermark de la source, moins le recouvrement | **offsets validés** du groupe `datalab-loader.<table>`, jusqu'à la fin observée au démarrage, plafonnée à `max_messages` | Kafka tient lui-même la position de lecture. Une exécution est un micro-lot borné, qui se termine. |
+| 3. Extraction | `SELECT` par curseur serveur | lecture des messages, **validation de chacun** contre le contrat | Un message non conforme part dans la DLQ (`card.authorizations.dlq`) au lieu de bloquer le flux. |
+| 3 bis. Colonnes ajoutées | — | `kafka_partition`, `kafka_offset`, `kafka_timestamp`, `payload` (JSON d'origine) | Traçabilité de chaque ligne ; un champ nouveau du producteur n'est pas perdu avant d'être déclaré. |
+| 5. Dédoublonnage | anti-jointure sur (clé, watermark) | idem, **plus à l'intérieur du lot** | Un message renvoyé peut arriver dans le même micro-lot que l'original. |
+| 6. Contrôles | comptage source / cible | **pas de comptage** ; suivi par le lag (`just kafka-lag`) | Un topic n'a pas de nombre de lignes comparable (rétention, doublons). |
+| 6 bis. Validation | — | `acknowledge()` valide les offsets **après** le chargement réussi, après avoir vidé la DLQ | Au moins une fois + chargement idempotent : un plantage fait relire, jamais perdre ni doubler. |
+
+Commandes : `just kafka-up`, `just stream 10000` (publie des autorisations), puis
+`just load --table card_authorizations`, et `just kafka-lag` pour le retard du consommateur.
+
 ## Choix transversaux
 
 ### Interfaces Source et Destination séparées
