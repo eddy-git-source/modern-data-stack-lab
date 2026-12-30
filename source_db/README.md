@@ -16,7 +16,7 @@ just db-stats        # volumes et état du générateur (JSON)
 just db-psql         # console psql
 just db-destroy      # DESTRUCTIF : supprime le volume (toutes les données locales)
 
-# Flux Kafka des autorisations carte (ADR 0008)
+# Flux Kafka des autorisations carte (ADR 0008, docs/kafka-fonctionnement.md)
 just kafka-up        # démarre Kafka (un nœud KRaft, 127.0.0.1:9092)
 just stream 10000    # publie 10 000 autorisations du jour simulé suivant (`--part N`, `--schema-version 2`)
 just kafka-topics    # topics et partitions

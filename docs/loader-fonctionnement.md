@@ -383,6 +383,8 @@ La table `card_authorizations` lit le topic `card.authorizations` au lieu de Pos
 | 6. Contrôles | comptage source / cible | **pas de comptage** ; suivi par le lag (`just kafka-lag`) | Un topic n'a pas de nombre de lignes comparable (rétention, doublons). |
 | 6 bis. Validation | — | `acknowledge()` valide les offsets **après** le chargement réussi, après avoir vidé la DLQ | Au moins une fois + chargement idempotent : un plantage fait relire, jamais perdre ni doubler. |
 
+Producteur, topics et consommateur en détail : [kafka-fonctionnement.md](kafka-fonctionnement.md).
+
 Commandes : `just kafka-up`, `just stream 10000` (publie des autorisations), puis
 `just load --table card_authorizations`, et `just kafka-lag` pour le retard du consommateur.
 
