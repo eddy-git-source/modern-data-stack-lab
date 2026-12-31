@@ -11,6 +11,7 @@ import duckdb
 
 from datalab_loader.config import LoadMode, TableConfig
 from datalab_loader.destinations.base import LoadRequest, RunRecord
+from datalab_loader.health import TableRuns
 
 _STAGING = "_staging"
 
@@ -174,6 +175,17 @@ class DuckDBDestination:
         self._conn.execute(
             f"insert or replace into {self._audit}.load_runs values ({placeholders})", values
         )
+
+    def table_runs(self) -> dict[str, TableRuns]:
+        """Per table: status and message of the latest run, end of the latest success."""
+        rows = self._conn.execute(
+            "select table_name, arg_max(status, started_at), arg_max(message, started_at),"
+            " max(finished_at) filter (where status = 'success')"
+            f" from {self._audit}.load_runs group by table_name"
+        ).fetchall()
+        return {
+            name: TableRuns(status, message, success) for name, status, message, success in rows
+        }
 
     def runs(self, limit: int = 20) -> list[tuple[object, ...]]:
         return self._conn.execute(

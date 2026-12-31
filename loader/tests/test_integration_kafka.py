@@ -22,7 +22,7 @@ from datalab_datagen.stream import (
 from datalab_loader.config import KafkaTableConfig, LoaderConfig, LoadMode, TableConfig, load_config
 from datalab_loader.destinations.duckdb import DuckDBDestination
 from datalab_loader.runner import Runner, RunResult
-from datalab_loader.sources.kafka import KafkaSource, bootstrap_servers
+from datalab_loader.sources.kafka import KafkaSource, bootstrap_servers, consumer_lag
 
 pytestmark = pytest.mark.integration
 
@@ -147,3 +147,14 @@ def test_a_new_producer_field_is_kept_in_payload(
     query = f"select count(*) from RAW.{table.target} where payload like '%wallet%'"  # noqa: S608
     wallets = _query(config, query)
     assert wallets == [(50,)]
+
+
+def test_consumer_lag_counts_messages_not_yet_loaded(
+    config: LoaderConfig, table: TableConfig
+) -> None:
+    assert sum(consumer_lag(bootstrap_servers(), table).values()) == 0
+    _publish(table, 500)
+    lag = consumer_lag(bootstrap_servers(), table)
+    assert sorted(lag) == [0, 1, 2] and sum(lag.values()) == _count_messages(table.source)
+    _run(config, table)
+    assert sum(consumer_lag(bootstrap_servers(), table).values()) == 0
