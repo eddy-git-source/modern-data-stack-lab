@@ -129,6 +129,35 @@ jobs:
       - run: just load --all
       - run: just load-status
 
+  # Airflow end to end (ADR 0009): the real compose stack (PostgreSQL, Kafka, Airflow), profile S,
+  # then one bank_daily run through the scheduler, and the health checks it leaves green.
+  airflow:
+    name: airflow
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+      - run: just sync
+      # Throwaway .env for this runner: local secrets generated, never printed.
+      - run: just env-init
+      - run: echo "AIRFLOW_UID=$(id -u)" >> .env
+      - run: just db-up
+      - run: just seed S
+      - run: just airflow-up
+      - run: just airflow-errors
+      - run: just airflow-run bank_daily
+      - run: just health
+      - run: just load-status
+      - name: Airflow logs on failure
+        if: failure()
+        run: docker compose -f source_db/compose.yaml --profile streaming --profile orchestration logs --tail 300 airflow
+
   secrets:
     name: secrets
     runs-on: ubuntu-latest
