@@ -140,7 +140,11 @@ airflow-logs:
 airflow-trigger dag="bank_daily":
     {{ airflow_exec }} dags trigger {{ dag }}
 
-# Run a whole DAG now, in the foreground, and fail if a task fails (used by CI)
+# Trigger a DAG run through the scheduler, wait for it and show its tasks (fails if it fails)
+airflow-run dag="bank_daily":
+    uv run --frozen python scripts/airflow_run.py {{ dag }}
+
+# Debug: run a DAG in one process, without the scheduler (pools do not apply)
 airflow-test dag="bank_daily":
     {{ airflow_exec }} dags test {{ dag }}
 
