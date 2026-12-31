@@ -56,7 +56,7 @@ select = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["datalab_loader", "datalab_datagen", "loader_fakes"]
+known-first-party = ["datalab_loader", "datalab_datagen", "loader_fakes", "datalab_pipeline"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101"]  # assert is the point of a test
@@ -69,18 +69,26 @@ strict = true
 python_version = "3.13"
 files = [
     "loader/src", "loader/tests", "source_db/datagen/src", "source_db/datagen/tests", "scripts",
+    "orchestration/dags", "orchestration/tests",
 ]
+mypy_path = "orchestration/dags"
 
 [[tool.mypy.overrides]]
 # pyarrow ships no type information (no py.typed): its objects are typed as Any.
 module = ["pyarrow", "pyarrow.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+# Airflow is not installed in the dev environment (it runs in its own image, ADR 0009):
+# the DAG files are type-checked against Any, and imported for real by the CI `airflow` job.
+module = ["airflow", "airflow.*"]
+ignore_missing_imports = true
+
 # --- pytest -------------------------------------------------------------
 [tool.pytest.ini_options]
-testpaths = ["loader/tests", "source_db/datagen/tests"]
+testpaths = ["loader/tests", "source_db/datagen/tests", "orchestration/tests"]
 addopts = ["-ra", "--strict-markers", "--import-mode=importlib"]
-pythonpath = ["loader/tests"]  # shared test doubles (loader_fakes.py)
+pythonpath = ["loader/tests", "orchestration/dags"]  # test doubles; DAG helpers
 markers = [
     "integration: needs external services (PostgreSQL, Snowflake); excluded from pre-push",
 ]

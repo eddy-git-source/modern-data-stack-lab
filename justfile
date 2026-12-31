@@ -115,6 +115,43 @@ load-check:
 load-reset:
     uv run --frozen python -c "import shutil; shutil.rmtree('data/stage', True); import pathlib; [p.unlink() for p in pathlib.Path('data').glob('local_warehouse.duckdb*')]"
 
+# Pipeline checks: failed loads, RAW freshness, Kafka lag (exit code 1 if one fails)
+health *args:
+    uv run --frozen loader health {{ args }}
+
+# --- orchestration (Airflow in Docker, ADR 0009) ----------------------------
+
+airflow_compose := compose + " --profile streaming --profile orchestration"
+airflow_exec := "docker exec datalab-airflow airflow"
+
+# Build the image and start Airflow (with PostgreSQL and Kafka); UI on http://127.0.0.1:8080
+airflow-up:
+    {{ airflow_compose }} up -d --build --wait airflow
+
+# Stop Airflow (its metadata stays in PostgreSQL)
+airflow-down:
+    {{ airflow_compose }} stop airflow
+
+# Follow the Airflow logs (scheduler, DAG processor, API server)
+airflow-logs:
+    {{ airflow_compose }} logs -f --tail 100 airflow
+
+# Trigger a DAG run, e.g. `just airflow-trigger bank_daily`
+airflow-trigger dag="bank_daily":
+    {{ airflow_exec }} dags trigger {{ dag }}
+
+# Run a whole DAG now, in the foreground, and fail if a task fails (used by CI)
+airflow-test dag="bank_daily":
+    {{ airflow_exec }} dags test {{ dag }}
+
+# Latest runs of a DAG and their state
+airflow-runs dag="bank_daily":
+    {{ airflow_exec }} dags list-runs {{ dag }}
+
+# DAG files that do not import
+airflow-errors:
+    {{ airflow_exec }} dags list-import-errors
+
 # --- quality --------------------------------------------------------------
 
 # Format Python code and apply safe lint fixes
