@@ -157,6 +157,32 @@ def bootstrap_servers() -> str:
     return os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:9092")
 
 
+def group_id(table: TableConfig) -> str:
+    """One consumer group per table: its committed offsets are the table's load position."""
+    return f"datalab-loader.{table.name}"
+
+
+def consumer_lag(servers: str, table: TableConfig, timeout: float = 10.0) -> dict[int, int]:
+    """Messages not yet loaded, per partition: end of the partition minus the committed offset.
+
+    A partition never committed counts from its first retained message.
+    """
+    consumer = Consumer({"bootstrap.servers": servers, "group.id": group_id(table)})
+    try:
+        metadata = consumer.list_topics(table.source, timeout=timeout).topics.get(table.source)
+        if metadata is None or metadata.error is not None:
+            raise LookupError(f"topic {table.source} not found")
+        partitions = [TopicPartition(table.source, p) for p in sorted(metadata.partitions)]
+        lag: dict[int, int] = {}
+        for tp in consumer.committed(partitions, timeout=timeout):
+            low, high = consumer.get_watermark_offsets(tp, timeout=timeout)
+            start = tp.offset if tp.offset >= 0 else low
+            lag[tp.partition] = max(high - start, 0)
+        return lag
+    finally:
+        consumer.close()
+
+
 class KafkaSource:
     transient_errors: tuple[type[BaseException], ...] = (KafkaException,)
 
@@ -191,7 +217,7 @@ class KafkaSource:
         consumer = Consumer(
             {
                 "bootstrap.servers": self._servers,
-                "group.id": f"datalab-loader.{table.name}",
+                "group.id": group_id(table),
                 "enable.auto.commit": False,
                 "auto.offset.reset": "earliest",
             }

@@ -1,0 +1,13 @@
+# Build context = repository root (orchestration/Dockerfile). Allow-list: only what the image
+# needs, so .env, data/, .venv and dbt artefacts never enter an image layer.
+*
+!pyproject.toml
+!uv.lock
+!.python-version
+!loader/pyproject.toml
+!loader/README.md
+!loader/src
+!source_db/datagen/pyproject.toml
+!source_db/datagen/README.md
+!source_db/datagen/src
+**/__pycache__

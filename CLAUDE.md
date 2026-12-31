@@ -7,7 +7,8 @@ Données 100 % synthétiques. Contexte complet : [README.md](README.md), décisi
 Phases 1 et 2 terminées. Pas encore de compte Snowflake : **5a** (dbt hors connexion) et
 **4a** (loader vers DuckDB local, doublure de Snowflake) sont faites ; restent la phase 3
 (Snowflake), 4b (destination Snowflake) et la fin de la phase 5 (exécution réelle).
-Ajouts validés : **phase 10 — Kafka** (autorisations carte, ADR 0008, en cours) puis **phase 11 — Airflow**.
+Ajouts validés : **phase 10 — Kafka** (autorisations carte, ADR 0008 ; rapprochement à faire) et
+**phase 11 — Airflow** (ADR 0009, faite). dbt platform : plus tard, avec Snowflake.
 S'arrêter à la fin de chaque phase : ce qui marche, comment vérifier, ce qui reste, coût consommé.
 
 ## Commandes (toujours via just, identiques Windows / CI ; just charge .env)
@@ -19,6 +20,8 @@ S'arrêter à la fin de chaque phase : ce qui marche, comment vérifier, ce qui 
   `just load-check` · `just load-reset` (supprime la base DuckDB locale)
 - Kafka : `just kafka-up` · `just stream N` (`--part`, `--schema-version 2`) · `just kafka-lag` ·
   `just kafka-topics` · `just kafka-down` · `just kafka-destroy` (destructif)
+- Airflow : `just airflow-up` · `just airflow-run [dag]` · `just airflow-runs` · `just airflow-down` ·
+  `just health` (contrôles sans Airflow) ; DAG dans `orchestration/dags/`, sans import de notre code
 - dbt : `just dbt-parse` · `just dbt-compile` (hors connexion) · `just dbt <args>` (Snowflake)
 - Python : toujours `uv run …`, jamais pip. Ajouter une dépendance : `uv add` (ou `uv add --dev`).
 - Appeler `datagen` ou `loader` hors de just : le `.env` n'est pas chargé (erreur POSTGRES_PASSWORD).

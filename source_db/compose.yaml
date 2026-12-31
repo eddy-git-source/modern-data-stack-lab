@@ -75,6 +75,86 @@ services:
       retries: 30
       start_period: 10s
 
+  # Airflow (ADR 0009), behind a profile. Its metadata lives in a dedicated database and role
+  # of the PostgreSQL above, created (idempotently) by this one-shot service.
+  airflow-db-init:
+    image: postgres:18.7
+    profiles: [orchestration]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-bank}
+      PGUSER: ${POSTGRES_USER:-bank}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing - run `just env-init`}
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:?AIRFLOW_DB_PASSWORD missing - run `just env-init`}
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        psql -q -v ON_ERROR_STOP=1 -v pw="$$AIRFLOW_DB_PASSWORD" <<'SQL'
+        select 'create role airflow login' where not exists (select from pg_roles where rolname = 'airflow') \gexec
+        alter role airflow password :'pw';
+        select 'create database airflow owner airflow' where not exists (select from pg_database where datname = 'airflow') \gexec
+        SQL
+    restart: "no"
+
+  airflow:
+    build:
+      context: ..
+      dockerfile: orchestration/Dockerfile
+    image: datalab-airflow:3.4.1
+    container_name: datalab-airflow
+    profiles: [orchestration]
+    # On Linux, the owner of the mounted repository (AIRFLOW_UID=$(id -u)), so tasks can write
+    # data/ and dbt/target; the image supports any uid with group 0. Windows ignores it.
+    user: "${AIRFLOW_UID:-50000}:0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      airflow-db-init:
+        condition: service_completed_successfully
+    environment:
+      # Airflow: all-in-one `standalone` (scheduler, DAG processor, triggerer, API server),
+      # LocalExecutor, no login on this local-only port (development setting, see ADR 0009).
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?AIRFLOW_DB_PASSWORD missing - run `just env-init`}@postgres:5432/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__PARALLELISM: 4
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/datalab/orchestration/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?AIRFLOW_FERNET_KEY missing - run `just env-init`}
+      AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?AIRFLOW_JWT_SECRET missing - run `just env-init`}
+      AIRFLOW__API__SECRET_KEY: ${AIRFLOW_SECRET_KEY:?AIRFLOW_SECRET_KEY missing - run `just env-init`}
+      # Our tools, run by the tasks: same variables as on the host, container addresses.
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-bank}
+      POSTGRES_USER: ${POSTGRES_USER:-bank}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing - run `just env-init`}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    command:
+      - bash
+      - -c
+      - >-
+        airflow db migrate &&
+        airflow pools set warehouse 1 "DuckDB has a single writer: one task at a time" &&
+        exec airflow standalone
+    ports:
+      - "127.0.0.1:${AIRFLOW_PORT:-8080}:8080" # localhost only
+    volumes:
+      - ..:/opt/datalab # the repository: DAGs, loader config, dbt project, data/ (warehouse)
+      - airflowlogs:/opt/airflow/logs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/v2/monitor/health', timeout=5)"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+
 volumes:
   pgdata:
   kafkadata:
+  airflowlogs:

@@ -12,6 +12,9 @@ flowchart LR
     ST -->|COPY INTO| RAW[(RAW)]
     RAW --> STG[staging] --> INT[intermediate] --> MART[marts]
     MART --> B[Bilans<br/>BENCHMARK_RESULTS]
+    AF{{Airflow<br/>bank_daily, pipeline_health}} -.orchestre et surveille.-> PG
+    AF -.-> K
+    AF -.-> RAW
 ```
 
 ## Démarrage rapide (Windows ou Linux)
@@ -42,6 +45,11 @@ just load-status  # derniers chargements
 just kafka-up
 just stream 10000
 just load --table card_authorizations
+
+# Orchestration Airflow : une journée complète, puis l'interface sur http://127.0.0.1:8080
+just airflow-up
+just airflow-run bank_daily
+just health       # contrôles : derniers chargements, fraîcheur, lag Kafka
 ```
 
 Détails de la source et catalogue des anomalies injectées : [source_db/README.md](source_db/README.md).
@@ -56,6 +64,7 @@ puis `Ctrl+Shift+B` lance `just check`.
 |---|---|
 | `source_db/` | PostgreSQL (docker compose) et générateur `datagen` |
 | `loader/` | Loader générique piloté par YAML |
+| `orchestration/` | Airflow : image, DAG `bank_daily` et `pipeline_health` ([README](orchestration/README.md)) |
 | `snowflake/` | Infrastructure Snowflake en code (bases, rôles, warehouses, garde-fous) |
 | `dbt/` | Projet dbt (staging / intermediate / marts) |
 | `experiments/` | Une expérience = `NNN-nom/` avec code et README |
@@ -77,7 +86,7 @@ puis `Ctrl+Shift+B` lance `just check`.
 | 8 | Expériences dbt | ⏳ |
 | 9 | Bilan final | ⏳ |
 | 10 | Streaming : Kafka (autorisations carte) | 🟡 flux local : [bilan](docs/bilans/phase-10-kafka.md) ; rapprochement et connecteur Snowflake à faire |
-| 11 | Orchestration : Airflow | ⏳ |
+| 11 | Orchestration : Airflow | ✅ en local et en CI : [bilan](docs/bilans/phase-11-airflow.md) ; `dbt build` avec Snowflake |
 
 ## Expériences — protocole de mesure
 
