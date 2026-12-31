@@ -190,14 +190,17 @@ wheels = [
 name = "datalab"
 version = "0.1.0"
 source = { virtual = "." }
+default-groups = ["dbt", "dev"]
 dependencies = [
     { name = "datalab-datagen" },
     { name = "datalab-loader" },
 ]
 
 [package.dev-dependencies]
-dev = [
+dbt = [
     { name = "dbt" },
+]
+dev = [
     { name = "mypy" },
     { name = "pre-commit" },
     { name = "pytest" },
@@ -213,8 +216,8 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
+dbt = [{ name = "dbt", specifier = "==2.0.20" }]
 dev = [
-    { name = "dbt", specifier = "==2.0.20" },
     { name = "mypy", specifier = ">=2.5.0" },
     { name = "pre-commit", specifier = ">=4.7.0" },
     { name = "pytest", specifier = ">=9.2.0" },

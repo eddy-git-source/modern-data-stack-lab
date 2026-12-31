@@ -10,6 +10,8 @@ dependencies = [
 
 [tool.uv]
 package = false
+# `dbt` is its own group so the Airflow image can install it without the dev tools.
+default-groups = ["dev", "dbt"]
 
 [tool.uv.workspace]
 members = [
@@ -22,8 +24,10 @@ datalab-loader = { workspace = true }
 datalab-datagen = { workspace = true }
 
 [dependency-groups]
-dev = [
+dbt = [
     "dbt==2.0.20",
+]
+dev = [
     "mypy>=2.5.0",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
